@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reading Reviews: Sentiment Analysis Capstone</title>
+<meta name="claude:search" content="Capstone project website on sentiment analysis of product reviews. It sets out the question, method, evaluation plan and limits, and includes a simple rule-based review analyser demo.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6fb;--ink:#172033;--card:#fff;--line:#cdd6e6;--pos:#0b7a5b;--neu:#8a6400;--neg:#b3263e;--link:#2743a6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121a2b;--ink:#e8edf7;--card:#1b2540;--line:#35436a;--pos:#58d3ab;--neu:#f0c14b;--neg:#ff8295;--link:#a9bbff;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121a2b;--ink:#e8edf7;--card:#1b2540;--line:#35436a;--pos:#58d3ab;--neu:#f0c14b;--neg:#ff8295;--link:#a9bbff;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);scroll-behavior:smooth}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Source Serif 4",Georgia,serif}
+main,header,nav{max-width:760px;margin:auto;padding:0 20px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.12}
+h1{font-size:clamp(2.3rem,8vw,4rem);margin:48px 0 16px}
+h2{font-size:1.8rem;margin:56px 0 12px;border-top:2px solid var(--ink);padding-top:20px}
+a{color:var(--link)}
+nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px}
+textarea{width:100%;min-height:100px;font:inherit;padding:12px;border:2px solid var(--ink);border-radius:6px;background:var(--card);color:var(--ink)}
+button{font:600 1rem "Bricolage Grotesque",sans-serif;padding:8px 14px;margin:6px 6px 0 0;border:1px solid var(--ink);border-radius:6px;background:transparent;color:var(--ink);cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+#out{background:var(--card);padding:14px 18px;margin-top:14px;border-left:8px solid var(--line)}
+#label{font:800 1.8rem "Bricolage Grotesque",sans-serif}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:420px}
+th,td{border-bottom:1px solid var(--line);text-align:left;padding:8px;vertical-align:top}
+footer{margin:56px 0 30px;font-size:.9rem}
+</style>
+</head>
+<body>
+<nav><a href="#try">Analyser</a><a href="#data">Data</a><a href="#method">Method</a><a href="#results">Evaluation</a><a href="#limits">Limits</a><a href="#deliver">Deliverables</a></nav>
+<header>
+<h1>What is a product review really saying?</h1>
+<p>Capstone 4 asks: how well can text analytics identify positive, neutral and negative opinions in product reviews?</p>
+</header>
+<main>
+<section id="try">
+<h2>Try the review analyser</h2>
+<p>Predictions come from the trained model on the server. Submitted reviews are saved and shown to all visitors, so do not enter personal details.</p>
+<label for="t">Your review (English)</label>
+<textarea id="t">The sound is great, but the battery is not good.</textarea>
+<button class="go" id="run">Analyse review</button>
+<div id="out" aria-live="polite"><div id="label">No result yet</div><div id="why">Press “Analyse review”.</div></div>
+<h3>Recent reviews</h3><ul id="hist"></ul>
+</section>
+
+<section id="data">
+<h2>Dataset card</h2>
+<p>Proposed choice, to be confirmed: one category from <a href="https://amazon-reviews-2023.github.io/">Amazon Reviews 2023</a> (McAuley Lab).</p>
+<div class="wrap"><table>
+<tr><th>Item</th><th>Record</th></tr>
+<tr><td>Fields used</td><td>Review text and star rating</td></tr>
+<tr><td>Licence and reuse</td><td>To be checked at the source before download or redistribution</td></tr>
+<tr><td>Category, version, access date</td><td>To be recorded</td></tr>
+<tr><td>Checks</td><td>Label balance, duplicates, language, review length, missing text</td></tr>
+</table></div>
+<h3>Rating-to-label mapping</h3>
+<p><b style="color:var(--neg)">1–2 stars: negative.</b> <b style="color:var(--neu)">3 stars: neutral.</b> <b style="color:var(--pos)">4–5 stars: positive.</b></p>
+<p>This is an assumption. A 3-star review is often mixed, not neutral, and some text contradicts its rating.</p>
+</section>
+
+<section id="method">
+<h2>Method</h2>
+<ol>
+<li>Remove empty and duplicate reviews, and keep English text.</li>
+<li>Map ratings to the three classes.</li>
+<li>Make a stratified 80/20 train/test split with a fixed random seed.</li>
+<li>Lowercase and tokenise. Keep negation words such as “not” and “never”.</li>
+<li>Fit TF-IDF (words and word pairs) on the training set only.</li>
+<li>Compare Multinomial Naive Bayes, Logistic Regression and Linear SVM, with a majority-class baseline for reference.</li>
+<li>Tune by cross-validation on training data, then evaluate once on the test set.</li>
+</ol>
+<p>Tools: Python, pandas, scikit-learn, matplotlib and Google Colab.</p>
+<p>AI skills: NLP, text preprocessing, text classification, model evaluation, visualisation and critical interpretation. Match these names to your course’s Topics 1–9.</p>
+</section>
+
+<section id="results">
+<h2>Class-wise evaluation</h2>
+<p>No experiments have been run yet. Fill this table from the notebook.</p>
+<div class="wrap"><table>
+<tr><th>Model</th><th>Class</th><th>Precision</th><th>Recall</th><th>F1</th></tr>
+<tr><td rowspan="3">Each of the three</td><td>Negative</td><td>Pending</td><td>Pending</td><td>Pending</td></tr>
+<tr><td>Neutral</td><td>Pending</td><td>Pending</td><td>Pending</td></tr>
+<tr><td>Positive</td><td>Pending</td><td>Pending</td><td>Pending</td></tr>
+</table></div>
+<p>Also report macro-F1 and a confusion matrix. Accuracy alone can hide poor results on a small class.</p>
+<h3>Words and phrases</h3>
+<p>Charts of the top single words and word pairs per class will go here once the data is processed.</p>
+<h3>Error review</h3>
+<div class="wrap"><table>
+<tr><th>Case</th><th>Illustrative example</th><th>Why it is hard</th></tr>
+<tr><td>Sarcasm</td><td>Great, it broke in a day.</td><td>Positive word, negative meaning</td></tr>
+<tr><td>Mixed</td><td>Nice screen, weak battery.</td><td>Two opinions, one label</td></tr>
+<tr><td>Short</td><td>Okay.</td><td>Very little evidence</td></tr>
+<tr><td>Negation</td><td>Not bad at all.</td><td>“Not” changes the meaning</td></tr>
+</table></div>
+</section>
+
+<section id="limits">
+<h2>Limits</h2>
+<p>Star ratings are only a stand-in for sentiment. A model trained on one product category, period or writing style may do worse on another. Reviews may be fake, biased towards strong opinions or written in mixed languages.</p>
+<p>Do not use these predictions on their own to judge a person, seller or product.</p>
+</section>
+
+<section id="deliver">
+<h2>Deliverables</h2>
+<div class="wrap"><table>
+<tr><th>Item</th><th>Status</th></tr>
+<tr><td>Dataset card</td><td>Draft above</td></tr>
+<tr><td>Sentiment analysis notebook</td><td>To do</td></tr>
+<tr><td>Class-wise evaluation</td><td>To do</td></tr>
+<tr><td>Word and phrase visualisations</td><td>To do</td></tr>
+<tr><td>Review analyser prototype</td><td>Web app with trained model; retrain on real data</td></tr>
+<tr><td>Final report and presentation</td><td>To do</td></tr>
+</table></div>
+<h3>Reproducibility log</h3>
+<p>Record prompts and the AI tool used, dataset version, random seed, library versions, each experiment’s settings and scores, and all citations.</p>
+</section>
+<footer>Capstone 4: Sentiment Analysis of Product Reviews</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+async function history(){
+  const rows=await (await fetch('/api/history')).json();
+  $('hist').replaceChildren(...rows.map(r=>{const li=document.createElement('li');li.textContent=r.label+": "+r.text;return li}));
+}
+$('run').onclick=async()=>{
+  try{
+    const res=await fetch('/api/analyse',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:$('t').value})});
+    const d=await res.json();
+    $('label').textContent=d.label||'Error';$('why').textContent=d.why||d.error;
+    await history();
+  }catch(e){$('why').textContent='Could not reach the server. Check that app.py is running.'}
+};
+history();
+</script>
+</body>
+</html>
